@@ -5,6 +5,7 @@ package provider
 
 import (
 	"context"
+	"maps"
 	"net"
 	"sync"
 	"testing"
@@ -47,7 +48,7 @@ func (s *ipListConfigServer) CreateIpList(_ context.Context, req *configv1.Creat
 	s.lists[id] = stored
 
 	return &configv1.CreateIpListResponse{
-		Id: id, Description: proto.String(stored.GetDescription()), IpAddresses: stored.GetIpAddresses(),
+		Id: id, Description: stored.GetDescription(), IpAddresses: stored.GetIpAddresses(),
 		IpRanges: stored.GetIpRanges(), Name: stored.GetName(),
 	}, nil
 }
@@ -62,7 +63,7 @@ func (s *ipListConfigServer) ReadIpList(_ context.Context, req *configv1.ReadIpL
 	}
 
 	return &configv1.ReadIpListResponse{
-		Id: req.GetId(), Description: proto.String(stored.GetDescription()), IpAddresses: stored.GetIpAddresses(),
+		Id: req.GetId(), Description: stored.GetDescription(), IpAddresses: stored.GetIpAddresses(),
 		IpRanges: stored.GetIpRanges(), Name: stored.GetName(),
 	}, nil
 }
@@ -167,9 +168,7 @@ func (s *IPListResourceTestSuite) TestOmittedDescriptionAppliesCleanly() {
 	s.Require().NoError(state.As(&stateAttrs))
 
 	proposedConfig := make(map[string]any, len(config)+2)
-	for k, v := range config {
-		proposedConfig[k] = v
-	}
+	maps.Copy(proposedConfig, config)
 
 	proposedConfig["id"] = stateAttrs["id"]
 	proposedConfig["description"] = stateAttrs["description"]
@@ -177,6 +176,20 @@ func (s *IPListResourceTestSuite) TestOmittedDescriptionAppliesCleanly() {
 	replan := s.plan(state, s.resourceValue(proposedConfig), configValue)
 	s.Require().Empty(errorSummaries(replan.Diagnostics))
 	s.True(s.value(replan.PlannedState).Equal(state), "follow-up plan is not a no-op")
+
+	// Changing another attribute must keep the description in the plan, not mark it unknown.
+	proposedConfig["name"] = "renamed"
+	config["name"] = "renamed"
+
+	rename := s.plan(state, s.resourceValue(proposedConfig), s.resourceValue(config))
+	s.Require().Empty(errorSummaries(rename.Diagnostics))
+
+	description, _, err := tftypes.WalkAttributePath(s.value(rename.PlannedState), tftypes.NewAttributePath().WithAttributeName("description"))
+	s.Require().NoError(err)
+
+	value, ok := description.(tftypes.Value)
+	s.Require().True(ok)
+	s.True(tftypes.NewValue(tftypes.String, "").Equal(value), "planned description: %v", value)
 }
 
 // TestIPListValidatorsAreWired checks that the address validators are attached to the schema.

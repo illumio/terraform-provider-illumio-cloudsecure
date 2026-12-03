@@ -5555,7 +5555,7 @@ func NewCreateIpListRequest(ctx context.Context, data *IpListResourceModel) (*co
 		var dataValue attr.Value = data.Description
 		var protoValue string
 		protoValue = dataValue.(types.String).ValueString()
-		proto.Description = &protoValue
+		proto.Description = protoValue
 	}
 	if !data.IpAddresses.IsUnknown() && !data.IpAddresses.IsNull() {
 		var dataValue attr.Value = data.IpAddresses
@@ -6983,7 +6983,7 @@ func NewUpdateIpListRequest(ctx context.Context, beforeData, afterData *IpListRe
 			var dataValue attr.Value = afterData.Description
 			var protoValue string
 			protoValue = dataValue.(types.String).ValueString()
-			proto.Description = &protoValue
+			proto.Description = protoValue
 		}
 	}
 	if !afterData.IpAddresses.Equal(beforeData.IpAddresses) {
@@ -9563,7 +9563,7 @@ func CopyUpdateGcpProjectResponse(dst *GcpProjectResourceModel, src *configv1.Up
 }
 func CopyCreateIpListResponse(dst *IpListResourceModel, src *configv1.CreateIpListResponse) {
 	dst.Id = types.StringValue(src.Id)
-	dst.Description = types.StringPointerValue(src.Description)
+	dst.Description = types.StringValue(src.Description)
 	{
 		protoValue := src.IpAddresses
 		var dataValue types.List
@@ -9614,7 +9614,7 @@ func CopyCreateIpListResponse(dst *IpListResourceModel, src *configv1.CreateIpLi
 }
 func CopyReadIpListResponse(dst *IpListResourceModel, src *configv1.ReadIpListResponse) {
 	dst.Id = types.StringValue(src.Id)
-	dst.Description = types.StringPointerValue(src.Description)
+	dst.Description = types.StringValue(src.Description)
 	{
 		protoValue := src.IpAddresses
 		var dataValue types.List
@@ -9665,7 +9665,7 @@ func CopyReadIpListResponse(dst *IpListResourceModel, src *configv1.ReadIpListRe
 }
 func CopyUpdateIpListResponse(dst *IpListResourceModel, src *configv1.UpdateIpListResponse) {
 	dst.Id = types.StringValue(src.Id)
-	dst.Description = types.StringPointerValue(src.Description)
+	dst.Description = types.StringValue(src.Description)
 	{
 		protoValue := src.IpAddresses
 		var dataValue types.List

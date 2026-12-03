@@ -695,14 +695,14 @@ message IpList_IpRanges {
   string to_ip_address = 6;
 }
 message CreateIpListRequest {
-  optional string description = 2;
+  string description = 2;
   repeated IpList_IpAddresses ip_addresses = 6;
   repeated IpList_IpRanges ip_ranges = 3;
   string name = 4;
 }
 message CreateIpListResponse {
   string id = 1;
-  optional string description = 2;
+  string description = 2;
   repeated IpList_IpAddresses ip_addresses = 6;
   repeated IpList_IpRanges ip_ranges = 3;
   string name = 4;
@@ -712,14 +712,14 @@ message ReadIpListRequest {
 }
 message ReadIpListResponse {
   string id = 1;
-  optional string description = 2;
+  string description = 2;
   repeated IpList_IpAddresses ip_addresses = 6;
   repeated IpList_IpRanges ip_ranges = 3;
   string name = 4;
 }
 message UpdateIpListRequest {
   string id = 1;
-  optional string description = 2;
+  string description = 2;
   repeated IpList_IpAddresses ip_addresses = 6;
   repeated IpList_IpRanges ip_ranges = 3;
   string name = 4;
@@ -727,7 +727,7 @@ message UpdateIpListRequest {
 }
 message UpdateIpListResponse {
   string id = 1;
-  optional string description = 2;
+  string description = 2;
   repeated IpList_IpAddresses ip_addresses = 6;
   repeated IpList_IpRanges ip_ranges = 3;
   string name = 4;

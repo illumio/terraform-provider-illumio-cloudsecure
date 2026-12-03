@@ -11,6 +11,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	resource_schema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -42,6 +43,7 @@ var (
 					Description: "Description of the IP list.",
 					Optional:    true,
 					Computed:    true,
+					Default:     stringdefault.StaticString(""),
 				},
 				"ip_addresses": resource_schema.ListAttribute{
 					Optional:    true,
