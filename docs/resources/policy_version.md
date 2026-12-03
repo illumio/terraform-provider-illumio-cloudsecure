@@ -544,8 +544,8 @@ Optional:
 
 Optional:
 
-- `subnets` (Attributes List) Optional list of Subnet selectors. At least one of vpcs or subnets must be specified. (see [below for nested schema](#nestedatt--rules--destination--cloud--aws--network--subnets))
-- `vpcs` (Attributes List) Optional list of VPC selectors. At least one of vpcs or subnets must be specified. (see [below for nested schema](#nestedatt--rules--destination--cloud--aws--network--vpcs))
+- `subnets` (Attributes List) Optional list of Subnet selectors. At least one of subnets or vpcs must be specified. (see [below for nested schema](#nestedatt--rules--destination--cloud--aws--network--subnets))
+- `vpcs` (Attributes List) Optional list of VPC selectors. At least one of subnets or vpcs must be specified. (see [below for nested schema](#nestedatt--rules--destination--cloud--aws--network--vpcs))
 
 <a id="nestedatt--rules--destination--cloud--aws--network--subnets"></a>
 ### Nested Schema for `rules.destination.cloud.aws.network.subnets`
@@ -598,8 +598,8 @@ Optional:
 
 Optional:
 
-- `subnets` (Attributes List) Optional list of Subnet selectors. At least one of vnets or subnets must be specified. (see [below for nested schema](#nestedatt--rules--destination--cloud--azure--network--subnets))
-- `vnets` (Attributes List) Optional list of VNet selectors. At least one of vnets or subnets must be specified. (see [below for nested schema](#nestedatt--rules--destination--cloud--azure--network--vnets))
+- `subnets` (Attributes List) Optional list of Subnet selectors. At least one of subnets or vnets must be specified. (see [below for nested schema](#nestedatt--rules--destination--cloud--azure--network--subnets))
+- `vnets` (Attributes List) Optional list of VNet selectors. At least one of subnets or vnets must be specified. (see [below for nested schema](#nestedatt--rules--destination--cloud--azure--network--vnets))
 
 <a id="nestedatt--rules--destination--cloud--azure--network--subnets"></a>
 ### Nested Schema for `rules.destination.cloud.azure.network.subnets`
@@ -681,23 +681,23 @@ Required:
 
 Optional:
 
-- `gateways` (List of String) List of K8s Gateway names to target. Mutually exclusive with workload_selector, services, and ingresses.
-- `ingresses` (List of String) List of K8s Ingress names to target. Mutually exclusive with workload_selector, services, and gateways.
+- `gateways` (List of String) List of K8s Gateway names to target. Mutually exclusive with ingresses, services, and workload_selector.
+- `ingresses` (List of String) List of K8s Ingress names to target. Mutually exclusive with gateways, services, and workload_selector.
 - `priority` (Number) Priority of this side of the rule within its tier, between 0 and 1000, inclusive. A non-zero priority requires `policy_api = "aws_vpc"` on every clusters entry of this side.
-- `services` (List of String) List of K8s Service names to target. Mutually exclusive with workload_selector, ingresses, and gateways.
+- `services` (List of String) List of K8s Service names to target. Mutually exclusive with gateways, ingresses, and workload_selector.
 - `tier` (String) Policy tier for this side of the rule: `Admin` or `Baseline`. Defaults to `Admin`. `Baseline` requires `policy_api = "aws_vpc"` on every clusters entry of this side, except for a default deny: a `Deny` to or from `any` with `port_ranges` not set (all ports and protocols). Both APIs support the egress default deny (to destination `any`); the ingress one (from source `any`) requires `policy_api = "cilium"`, like all ingress from source `any`.
-- `workload_selector` (Attributes) Label selector for K8s workloads (pods). Use empty {} to match all pods. Mutually exclusive with services, ingresses, and gateways. (see [below for nested schema](#nestedatt--rules--destination--k8s--workload_selector))
+- `workload_selector` (Attributes) Label selector for K8s workloads (pods). Use empty {} to match all pods. Mutually exclusive with gateways, ingresses, and services. (see [below for nested schema](#nestedatt--rules--destination--k8s--workload_selector))
 
 <a id="nestedatt--rules--destination--k8s--clusters"></a>
 ### Nested Schema for `rules.destination.k8s.clusters`
 
 Optional:
 
-- `aws` (Attributes) AWS EKS clusters. Mutually exclusive with id, gcp, azure, and oci. (see [below for nested schema](#nestedatt--rules--destination--k8s--clusters--aws))
-- `azure` (Attributes) Azure AKS clusters. Mutually exclusive with id, aws, gcp, and oci. (see [below for nested schema](#nestedatt--rules--destination--k8s--clusters--azure))
-- `gcp` (Attributes) GCP GKE clusters. Mutually exclusive with id, aws, azure, and oci. (see [below for nested schema](#nestedatt--rules--destination--k8s--clusters--gcp))
-- `id` (String) Cluster ID (from k8s_cluster resource/data source). Mutually exclusive with aws, gcp, azure, and oci.
-- `oci` (Attributes) OCI OKE clusters. Mutually exclusive with id, aws, gcp, and azure. (see [below for nested schema](#nestedatt--rules--destination--k8s--clusters--oci))
+- `aws` (Attributes) AWS EKS clusters. Mutually exclusive with azure, gcp, id, and oci. (see [below for nested schema](#nestedatt--rules--destination--k8s--clusters--aws))
+- `azure` (Attributes) Azure AKS clusters. Mutually exclusive with aws, gcp, id, and oci. (see [below for nested schema](#nestedatt--rules--destination--k8s--clusters--azure))
+- `gcp` (Attributes) GCP GKE clusters. Mutually exclusive with aws, azure, id, and oci. (see [below for nested schema](#nestedatt--rules--destination--k8s--clusters--gcp))
+- `id` (String) Cluster ID (from k8s_cluster resource/data source). Mutually exclusive with aws, azure, gcp, and oci.
+- `oci` (Attributes) OCI OKE clusters. Mutually exclusive with aws, azure, gcp, and id. (see [below for nested schema](#nestedatt--rules--destination--k8s--clusters--oci))
 - `policy_api` (String) Selects only clusters that provide this Kubernetes network policy API: `cilium` (Cilium's `CiliumClusterwideNetworkPolicy` API) or `aws_vpc` (AWS VPC CNI plugin's `ClusterNetworkPolicy` API). When unset, any cluster is selected. Some rule attributes require this to be set to specific values; see the description for each attribute.
 
 <a id="nestedatt--rules--destination--k8s--clusters--aws"></a>
@@ -962,8 +962,8 @@ Optional:
 
 Optional:
 
-- `subnets` (Attributes List) Optional list of Subnet selectors. At least one of vpcs or subnets must be specified. (see [below for nested schema](#nestedatt--rules--source--cloud--aws--network--subnets))
-- `vpcs` (Attributes List) Optional list of VPC selectors. At least one of vpcs or subnets must be specified. (see [below for nested schema](#nestedatt--rules--source--cloud--aws--network--vpcs))
+- `subnets` (Attributes List) Optional list of Subnet selectors. At least one of subnets or vpcs must be specified. (see [below for nested schema](#nestedatt--rules--source--cloud--aws--network--subnets))
+- `vpcs` (Attributes List) Optional list of VPC selectors. At least one of subnets or vpcs must be specified. (see [below for nested schema](#nestedatt--rules--source--cloud--aws--network--vpcs))
 
 <a id="nestedatt--rules--source--cloud--aws--network--subnets"></a>
 ### Nested Schema for `rules.source.cloud.aws.network.subnets`
@@ -1016,8 +1016,8 @@ Optional:
 
 Optional:
 
-- `subnets` (Attributes List) Optional list of Subnet selectors. At least one of vnets or subnets must be specified. (see [below for nested schema](#nestedatt--rules--source--cloud--azure--network--subnets))
-- `vnets` (Attributes List) Optional list of VNet selectors. At least one of vnets or subnets must be specified. (see [below for nested schema](#nestedatt--rules--source--cloud--azure--network--vnets))
+- `subnets` (Attributes List) Optional list of Subnet selectors. At least one of subnets or vnets must be specified. (see [below for nested schema](#nestedatt--rules--source--cloud--azure--network--subnets))
+- `vnets` (Attributes List) Optional list of VNet selectors. At least one of subnets or vnets must be specified. (see [below for nested schema](#nestedatt--rules--source--cloud--azure--network--vnets))
 
 <a id="nestedatt--rules--source--cloud--azure--network--subnets"></a>
 ### Nested Schema for `rules.source.cloud.azure.network.subnets`
@@ -1100,11 +1100,11 @@ Optional:
 
 Optional:
 
-- `aws` (Attributes) AWS EKS clusters. Mutually exclusive with id, gcp, azure, and oci. (see [below for nested schema](#nestedatt--rules--source--k8s--clusters--aws))
-- `azure` (Attributes) Azure AKS clusters. Mutually exclusive with id, aws, gcp, and oci. (see [below for nested schema](#nestedatt--rules--source--k8s--clusters--azure))
-- `gcp` (Attributes) GCP GKE clusters. Mutually exclusive with id, aws, azure, and oci. (see [below for nested schema](#nestedatt--rules--source--k8s--clusters--gcp))
-- `id` (String) Cluster ID (from k8s_cluster resource/data source). Mutually exclusive with aws, gcp, azure, and oci.
-- `oci` (Attributes) OCI OKE clusters. Mutually exclusive with id, aws, gcp, and azure. (see [below for nested schema](#nestedatt--rules--source--k8s--clusters--oci))
+- `aws` (Attributes) AWS EKS clusters. Mutually exclusive with azure, gcp, id, and oci. (see [below for nested schema](#nestedatt--rules--source--k8s--clusters--aws))
+- `azure` (Attributes) Azure AKS clusters. Mutually exclusive with aws, gcp, id, and oci. (see [below for nested schema](#nestedatt--rules--source--k8s--clusters--azure))
+- `gcp` (Attributes) GCP GKE clusters. Mutually exclusive with aws, azure, id, and oci. (see [below for nested schema](#nestedatt--rules--source--k8s--clusters--gcp))
+- `id` (String) Cluster ID (from k8s_cluster resource/data source). Mutually exclusive with aws, azure, gcp, and oci.
+- `oci` (Attributes) OCI OKE clusters. Mutually exclusive with aws, azure, gcp, and id. (see [below for nested schema](#nestedatt--rules--source--k8s--clusters--oci))
 - `policy_api` (String) Selects only clusters that provide this Kubernetes network policy API: `cilium` (Cilium's `CiliumClusterwideNetworkPolicy` API) or `aws_vpc` (AWS VPC CNI plugin's `ClusterNetworkPolicy` API). When unset, any cluster is selected. Some rule attributes require this to be set to specific values; see the description for each attribute.
 
 <a id="nestedatt--rules--source--k8s--clusters--aws"></a>

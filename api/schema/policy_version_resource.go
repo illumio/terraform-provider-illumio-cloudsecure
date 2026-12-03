@@ -23,22 +23,6 @@ import (
 
 // labelSelectorAttributes is reused for namespace_selector and workload_selector.
 var labelSelectorAttributes = map[string]resource_schema.Attribute{
-	"match_labels": resource_schema.ListNestedAttribute{
-		Description: "List of label key-value pairs to match. All labels must match (AND logic).",
-		Optional:    true,
-		NestedObject: resource_schema.NestedAttributeObject{
-			Attributes: map[string]resource_schema.Attribute{
-				"key": resource_schema.StringAttribute{
-					Description: "Label key.",
-					Required:    true,
-				},
-				"value": resource_schema.StringAttribute{
-					Description: "Label value.",
-					Required:    true,
-				},
-			},
-		},
-	},
 	"match_expressions": resource_schema.ListNestedAttribute{
 		Description: "List of label selector requirements. All requirements must match (AND logic).",
 		Optional:    true,
@@ -59,6 +43,22 @@ var labelSelectorAttributes = map[string]resource_schema.Attribute{
 					Description: "List of values for the label selector. Required for In and NotIn operators.",
 					Optional:    true,
 					ElementType: types.StringType,
+				},
+			},
+		},
+	},
+	"match_labels": resource_schema.ListNestedAttribute{
+		Description: "List of label key-value pairs to match. All labels must match (AND logic).",
+		Optional:    true,
+		NestedObject: resource_schema.NestedAttributeObject{
+			Attributes: map[string]resource_schema.Attribute{
+				"key": resource_schema.StringAttribute{
+					Description: "Label key.",
+					Required:    true,
+				},
+				"value": resource_schema.StringAttribute{
+					Description: "Label value.",
+					Required:    true,
 				},
 			},
 		},
@@ -171,21 +171,8 @@ var clusterSelectorAttributes = resource_schema.ListNestedAttribute{
 	},
 	NestedObject: resource_schema.NestedAttributeObject{
 		Attributes: map[string]resource_schema.Attribute{
-			"id": resource_schema.StringAttribute{
-				Description: "Cluster ID (from k8s_cluster resource/data source). Mutually exclusive with aws, gcp, azure, and oci.",
-				Optional:    true,
-				Validators: []validator.String{
-					stringvalidator.ExactlyOneOf(
-						path.MatchRelative().AtParent().AtName("id"),
-						path.MatchRelative().AtParent().AtName("aws"),
-						path.MatchRelative().AtParent().AtName("gcp"),
-						path.MatchRelative().AtParent().AtName("azure"),
-						path.MatchRelative().AtParent().AtName("oci"),
-					),
-				},
-			},
 			"aws": resource_schema.SingleNestedAttribute{
-				Description: "AWS EKS clusters. Mutually exclusive with id, gcp, azure, and oci.",
+				Description: "AWS EKS clusters. Mutually exclusive with azure, gcp, id, and oci.",
 				Optional:    true,
 				Attributes: clusterProviderAttributes(
 					"account_id", "AWS account ID.",
@@ -194,34 +181,16 @@ var clusterSelectorAttributes = resource_schema.ListNestedAttribute{
 				),
 				Validators: []validator.Object{
 					objectvalidator.ExactlyOneOf(
-						path.MatchRelative().AtParent().AtName("id"),
 						path.MatchRelative().AtParent().AtName("aws"),
-						path.MatchRelative().AtParent().AtName("gcp"),
 						path.MatchRelative().AtParent().AtName("azure"),
-						path.MatchRelative().AtParent().AtName("oci"),
-					),
-				},
-			},
-			"gcp": resource_schema.SingleNestedAttribute{
-				Description: "GCP GKE clusters. Mutually exclusive with id, aws, azure, and oci.",
-				Optional:    true,
-				Attributes: clusterProviderAttributes(
-					"project_id", "GCP project ID.",
-					"location", "GKE cluster location (region or zone).",
-					"GKE cluster name.",
-				),
-				Validators: []validator.Object{
-					objectvalidator.ExactlyOneOf(
+						path.MatchRelative().AtParent().AtName("gcp"),
 						path.MatchRelative().AtParent().AtName("id"),
-						path.MatchRelative().AtParent().AtName("aws"),
-						path.MatchRelative().AtParent().AtName("gcp"),
-						path.MatchRelative().AtParent().AtName("azure"),
 						path.MatchRelative().AtParent().AtName("oci"),
 					),
 				},
 			},
 			"azure": resource_schema.SingleNestedAttribute{
-				Description: "Azure AKS clusters. Mutually exclusive with id, aws, gcp, and oci.",
+				Description: "Azure AKS clusters. Mutually exclusive with aws, gcp, id, and oci.",
 				Optional:    true,
 				Attributes: clusterProviderAttributes(
 					"subscription_id", "Azure subscription ID.",
@@ -230,16 +199,47 @@ var clusterSelectorAttributes = resource_schema.ListNestedAttribute{
 				),
 				Validators: []validator.Object{
 					objectvalidator.ExactlyOneOf(
-						path.MatchRelative().AtParent().AtName("id"),
 						path.MatchRelative().AtParent().AtName("aws"),
-						path.MatchRelative().AtParent().AtName("gcp"),
 						path.MatchRelative().AtParent().AtName("azure"),
+						path.MatchRelative().AtParent().AtName("gcp"),
+						path.MatchRelative().AtParent().AtName("id"),
+						path.MatchRelative().AtParent().AtName("oci"),
+					),
+				},
+			},
+			"gcp": resource_schema.SingleNestedAttribute{
+				Description: "GCP GKE clusters. Mutually exclusive with aws, azure, id, and oci.",
+				Optional:    true,
+				Attributes: clusterProviderAttributes(
+					"project_id", "GCP project ID.",
+					"location", "GKE cluster location (region or zone).",
+					"GKE cluster name.",
+				),
+				Validators: []validator.Object{
+					objectvalidator.ExactlyOneOf(
+						path.MatchRelative().AtParent().AtName("aws"),
+						path.MatchRelative().AtParent().AtName("azure"),
+						path.MatchRelative().AtParent().AtName("gcp"),
+						path.MatchRelative().AtParent().AtName("id"),
+						path.MatchRelative().AtParent().AtName("oci"),
+					),
+				},
+			},
+			"id": resource_schema.StringAttribute{
+				Description: "Cluster ID (from k8s_cluster resource/data source). Mutually exclusive with aws, azure, gcp, and oci.",
+				Optional:    true,
+				Validators: []validator.String{
+					stringvalidator.ExactlyOneOf(
+						path.MatchRelative().AtParent().AtName("aws"),
+						path.MatchRelative().AtParent().AtName("azure"),
+						path.MatchRelative().AtParent().AtName("gcp"),
+						path.MatchRelative().AtParent().AtName("id"),
 						path.MatchRelative().AtParent().AtName("oci"),
 					),
 				},
 			},
 			"oci": resource_schema.SingleNestedAttribute{
-				Description: "OCI OKE clusters. Mutually exclusive with id, aws, gcp, and azure.",
+				Description: "OCI OKE clusters. Mutually exclusive with aws, azure, gcp, and id.",
 				Optional:    true,
 				Attributes: clusterProviderAttributes(
 					"compartment_id", "OCI compartment OCID.",
@@ -248,10 +248,10 @@ var clusterSelectorAttributes = resource_schema.ListNestedAttribute{
 				),
 				Validators: []validator.Object{
 					objectvalidator.ExactlyOneOf(
-						path.MatchRelative().AtParent().AtName("id"),
 						path.MatchRelative().AtParent().AtName("aws"),
-						path.MatchRelative().AtParent().AtName("gcp"),
 						path.MatchRelative().AtParent().AtName("azure"),
+						path.MatchRelative().AtParent().AtName("gcp"),
+						path.MatchRelative().AtParent().AtName("id"),
 						path.MatchRelative().AtParent().AtName("oci"),
 					),
 				},
@@ -282,46 +282,64 @@ var k8sSourceSelectorAttributes = withK8sPolicyAttributes(map[string]resource_sc
 // Destination supports targeting pods, Services, Ingresses, or Gateways (exactly one).
 var k8sDestinationSelectorAttributes = withK8sPolicyAttributes(map[string]resource_schema.Attribute{
 	"clusters": clusterSelectorAttributes,
+	"gateways": resource_schema.ListAttribute{
+		Description: "List of K8s Gateway names to target. Mutually exclusive with ingresses, services, and workload_selector.",
+		Optional:    true,
+		ElementType: types.StringType,
+		Validators: []validator.List{
+			listvalidator.SizeAtLeast(1),
+			listvalidator.ExactlyOneOf(
+				path.MatchRelative().AtParent().AtName("gateways"),
+				path.MatchRelative().AtParent().AtName("ingresses"),
+				path.MatchRelative().AtParent().AtName("services"),
+				path.MatchRelative().AtParent().AtName("workload_selector"),
+			),
+		},
+	},
+	"ingresses": resource_schema.ListAttribute{
+		Description: "List of K8s Ingress names to target. Mutually exclusive with gateways, services, and workload_selector.",
+		Optional:    true,
+		ElementType: types.StringType,
+		Validators: []validator.List{
+			listvalidator.SizeAtLeast(1),
+			listvalidator.ExactlyOneOf(
+				path.MatchRelative().AtParent().AtName("gateways"),
+				path.MatchRelative().AtParent().AtName("ingresses"),
+				path.MatchRelative().AtParent().AtName("services"),
+				path.MatchRelative().AtParent().AtName("workload_selector"),
+			),
+		},
+	},
 	"namespace_selector": resource_schema.SingleNestedAttribute{
 		Description: "Label selector for K8s namespaces. Use empty {} to match all namespaces.",
 		Required:    true,
 		Attributes:  labelSelectorAttributes,
 	},
+	"services": resource_schema.ListAttribute{
+		Description: "List of K8s Service names to target. Mutually exclusive with gateways, ingresses, and workload_selector.",
+		Optional:    true,
+		ElementType: types.StringType,
+		Validators: []validator.List{
+			listvalidator.SizeAtLeast(1),
+			listvalidator.ExactlyOneOf(
+				path.MatchRelative().AtParent().AtName("gateways"),
+				path.MatchRelative().AtParent().AtName("ingresses"),
+				path.MatchRelative().AtParent().AtName("services"),
+				path.MatchRelative().AtParent().AtName("workload_selector"),
+			),
+		},
+	},
 	"workload_selector": resource_schema.SingleNestedAttribute{
-		Description: "Label selector for K8s workloads (pods). Use empty {} to match all pods. Mutually exclusive with services, ingresses, and gateways.",
+		Description: "Label selector for K8s workloads (pods). Use empty {} to match all pods. Mutually exclusive with gateways, ingresses, and services.",
 		Optional:    true,
 		Attributes:  workloadSelectorAttributes,
 		Validators: []validator.Object{
 			objectvalidator.ExactlyOneOf(
-				path.MatchRelative().AtParent().AtName("workload_selector"),
-				path.MatchRelative().AtParent().AtName("services"),
-				path.MatchRelative().AtParent().AtName("ingresses"),
 				path.MatchRelative().AtParent().AtName("gateways"),
+				path.MatchRelative().AtParent().AtName("ingresses"),
+				path.MatchRelative().AtParent().AtName("services"),
+				path.MatchRelative().AtParent().AtName("workload_selector"),
 			),
-		},
-	},
-	"services": resource_schema.ListAttribute{
-		Description: "List of K8s Service names to target. Mutually exclusive with workload_selector, ingresses, and gateways.",
-		Optional:    true,
-		ElementType: types.StringType,
-		Validators: []validator.List{
-			listvalidator.SizeAtLeast(1),
-		},
-	},
-	"ingresses": resource_schema.ListAttribute{
-		Description: "List of K8s Ingress names to target. Mutually exclusive with workload_selector, services, and gateways.",
-		Optional:    true,
-		ElementType: types.StringType,
-		Validators: []validator.List{
-			listvalidator.SizeAtLeast(1),
-		},
-	},
-	"gateways": resource_schema.ListAttribute{
-		Description: "List of K8s Gateway names to target. Mutually exclusive with workload_selector, services, and ingresses.",
-		Optional:    true,
-		ElementType: types.StringType,
-		Validators: []validator.List{
-			listvalidator.SizeAtLeast(1),
 		},
 	},
 })
@@ -353,16 +371,16 @@ var azureOrgSelectorAttributes = map[string]resource_schema.Attribute{
 
 // azureVirtualNetworkAttributes defines the VNet selector.
 var azureVirtualNetworkAttributes = map[string]resource_schema.Attribute{
-	"subscription_id": resource_schema.StringAttribute{
-		Description: "Azure subscription ID containing the VNet.",
+	"id": resource_schema.StringAttribute{
+		Description: "Azure VNet name.",
 		Required:    true,
 	},
 	"resource_group": resource_schema.StringAttribute{
 		Description: "Azure resource group name containing the VNet.",
 		Required:    true,
 	},
-	"id": resource_schema.StringAttribute{
-		Description: "Azure VNet name.",
+	"subscription_id": resource_schema.StringAttribute{
+		Description: "Azure subscription ID containing the VNet.",
 		Required:    true,
 	},
 }
@@ -378,29 +396,29 @@ var azureSubnetAttributes = map[string]resource_schema.Attribute{
 // azureNetworkAttributes defines the network resource selectors within Azure.
 // At least one of vnets or subnets must be set.
 var azureNetworkAttributes = map[string]resource_schema.Attribute{
-	"vnets": resource_schema.ListNestedAttribute{
-		Description: "Optional list of VNet selectors. At least one of vnets or subnets must be specified.",
-		Optional:    true,
-		NestedObject: resource_schema.NestedAttributeObject{
-			Attributes: azureVirtualNetworkAttributes,
-		},
-		Validators: []validator.List{
-			listvalidator.AtLeastOneOf(
-				path.MatchRelative().AtParent().AtName("vnets"),
-				path.MatchRelative().AtParent().AtName("subnets"),
-			),
-		},
-	},
 	"subnets": resource_schema.ListNestedAttribute{
-		Description: "Optional list of Subnet selectors. At least one of vnets or subnets must be specified.",
+		Description: "Optional list of Subnet selectors. At least one of subnets or vnets must be specified.",
 		Optional:    true,
 		NestedObject: resource_schema.NestedAttributeObject{
 			Attributes: azureSubnetAttributes,
 		},
 		Validators: []validator.List{
 			listvalidator.AtLeastOneOf(
-				path.MatchRelative().AtParent().AtName("vnets"),
 				path.MatchRelative().AtParent().AtName("subnets"),
+				path.MatchRelative().AtParent().AtName("vnets"),
+			),
+		},
+	},
+	"vnets": resource_schema.ListNestedAttribute{
+		Description: "Optional list of VNet selectors. At least one of subnets or vnets must be specified.",
+		Optional:    true,
+		NestedObject: resource_schema.NestedAttributeObject{
+			Attributes: azureVirtualNetworkAttributes,
+		},
+		Validators: []validator.List{
+			listvalidator.AtLeastOneOf(
+				path.MatchRelative().AtParent().AtName("subnets"),
+				path.MatchRelative().AtParent().AtName("vnets"),
 			),
 		},
 	},
@@ -409,25 +427,25 @@ var azureNetworkAttributes = map[string]resource_schema.Attribute{
 // cloudAzureSelectorAttributes defines the Azure cloud resource selector.
 // Exactly one of org_selector or network must be set.
 var cloudAzureSelectorAttributes = map[string]resource_schema.Attribute{
-	"org_selector": resource_schema.SingleNestedAttribute{
-		Description: "Targets all resources within the specified subscriptions. Mutually exclusive with network.",
-		Optional:    true,
-		Attributes:  azureOrgSelectorAttributes,
-		Validators: []validator.Object{
-			objectvalidator.ExactlyOneOf(
-				path.MatchRelative().AtParent().AtName("org_selector"),
-				path.MatchRelative().AtParent().AtName("network"),
-			),
-		},
-	},
 	"network": resource_schema.SingleNestedAttribute{
 		Description: "Targets specific VNets or Subnets. Mutually exclusive with org_selector.",
 		Optional:    true,
 		Attributes:  azureNetworkAttributes,
 		Validators: []validator.Object{
 			objectvalidator.ExactlyOneOf(
-				path.MatchRelative().AtParent().AtName("org_selector"),
 				path.MatchRelative().AtParent().AtName("network"),
+				path.MatchRelative().AtParent().AtName("org_selector"),
+			),
+		},
+	},
+	"org_selector": resource_schema.SingleNestedAttribute{
+		Description: "Targets all resources within the specified subscriptions. Mutually exclusive with network.",
+		Optional:    true,
+		Attributes:  azureOrgSelectorAttributes,
+		Validators: []validator.Object{
+			objectvalidator.ExactlyOneOf(
+				path.MatchRelative().AtParent().AtName("network"),
+				path.MatchRelative().AtParent().AtName("org_selector"),
 			),
 		},
 	},
@@ -451,12 +469,12 @@ var awsOrgSelectorAttributes = map[string]resource_schema.Attribute{
 
 // awsVpcAttributes defines the VPC selector.
 var awsVpcAttributes = map[string]resource_schema.Attribute{
-	"id": resource_schema.StringAttribute{
-		Description: "VPC ID (e.g., vpc-0a1b2c3d4e5f67890).",
-		Required:    true,
-	},
 	"account_id": resource_schema.StringAttribute{
 		Description: "AWS account ID containing the VPC.",
+		Required:    true,
+	},
+	"id": resource_schema.StringAttribute{
+		Description: "VPC ID (e.g., vpc-0a1b2c3d4e5f67890).",
 		Required:    true,
 	},
 	"region": resource_schema.StringAttribute{
@@ -467,12 +485,12 @@ var awsVpcAttributes = map[string]resource_schema.Attribute{
 
 // awsSubnetAttributes defines the AWS Subnet selector.
 var awsSubnetAttributes = map[string]resource_schema.Attribute{
-	"id": resource_schema.StringAttribute{
-		Description: "Subnet ID (e.g., subnet-0a1b2c3d4e5f67890).",
-		Required:    true,
-	},
 	"account_id": resource_schema.StringAttribute{
 		Description: "AWS account ID containing the subnet.",
+		Required:    true,
+	},
+	"id": resource_schema.StringAttribute{
+		Description: "Subnet ID (e.g., subnet-0a1b2c3d4e5f67890).",
 		Required:    true,
 	},
 	"region": resource_schema.StringAttribute{
@@ -484,29 +502,29 @@ var awsSubnetAttributes = map[string]resource_schema.Attribute{
 // awsNetworkAttributes defines the network resource selectors within AWS.
 // At least one of vpcs or subnets must be set.
 var awsNetworkAttributes = map[string]resource_schema.Attribute{
-	"vpcs": resource_schema.ListNestedAttribute{
-		Description: "Optional list of VPC selectors. At least one of vpcs or subnets must be specified.",
-		Optional:    true,
-		NestedObject: resource_schema.NestedAttributeObject{
-			Attributes: awsVpcAttributes,
-		},
-		Validators: []validator.List{
-			listvalidator.AtLeastOneOf(
-				path.MatchRelative().AtParent().AtName("vpcs"),
-				path.MatchRelative().AtParent().AtName("subnets"),
-			),
-		},
-	},
 	"subnets": resource_schema.ListNestedAttribute{
-		Description: "Optional list of Subnet selectors. At least one of vpcs or subnets must be specified.",
+		Description: "Optional list of Subnet selectors. At least one of subnets or vpcs must be specified.",
 		Optional:    true,
 		NestedObject: resource_schema.NestedAttributeObject{
 			Attributes: awsSubnetAttributes,
 		},
 		Validators: []validator.List{
 			listvalidator.AtLeastOneOf(
-				path.MatchRelative().AtParent().AtName("vpcs"),
 				path.MatchRelative().AtParent().AtName("subnets"),
+				path.MatchRelative().AtParent().AtName("vpcs"),
+			),
+		},
+	},
+	"vpcs": resource_schema.ListNestedAttribute{
+		Description: "Optional list of VPC selectors. At least one of subnets or vpcs must be specified.",
+		Optional:    true,
+		NestedObject: resource_schema.NestedAttributeObject{
+			Attributes: awsVpcAttributes,
+		},
+		Validators: []validator.List{
+			listvalidator.AtLeastOneOf(
+				path.MatchRelative().AtParent().AtName("subnets"),
+				path.MatchRelative().AtParent().AtName("vpcs"),
 			),
 		},
 	},
@@ -515,25 +533,25 @@ var awsNetworkAttributes = map[string]resource_schema.Attribute{
 // cloudAwsSelectorAttributes defines the AWS cloud resource selector.
 // Exactly one of org_selector or network must be set.
 var cloudAwsSelectorAttributes = map[string]resource_schema.Attribute{
-	"org_selector": resource_schema.SingleNestedAttribute{
-		Description: "Targets all resources within the specified accounts. Mutually exclusive with network.",
-		Optional:    true,
-		Attributes:  awsOrgSelectorAttributes,
-		Validators: []validator.Object{
-			objectvalidator.ExactlyOneOf(
-				path.MatchRelative().AtParent().AtName("org_selector"),
-				path.MatchRelative().AtParent().AtName("network"),
-			),
-		},
-	},
 	"network": resource_schema.SingleNestedAttribute{
 		Description: "Targets specific VPCs or Subnets. Mutually exclusive with org_selector.",
 		Optional:    true,
 		Attributes:  awsNetworkAttributes,
 		Validators: []validator.Object{
 			objectvalidator.ExactlyOneOf(
-				path.MatchRelative().AtParent().AtName("org_selector"),
 				path.MatchRelative().AtParent().AtName("network"),
+				path.MatchRelative().AtParent().AtName("org_selector"),
+			),
+		},
+	},
+	"org_selector": resource_schema.SingleNestedAttribute{
+		Description: "Targets all resources within the specified accounts. Mutually exclusive with network.",
+		Optional:    true,
+		Attributes:  awsOrgSelectorAttributes,
+		Validators: []validator.Object{
+			objectvalidator.ExactlyOneOf(
+				path.MatchRelative().AtParent().AtName("network"),
+				path.MatchRelative().AtParent().AtName("org_selector"),
 			),
 		},
 	},
@@ -541,25 +559,25 @@ var cloudAwsSelectorAttributes = map[string]resource_schema.Attribute{
 
 // cloudSelectorAttributes is reused for source.cloud and destination.cloud.
 var cloudSelectorAttributes = map[string]resource_schema.Attribute{
-	"azure": resource_schema.SingleNestedAttribute{
-		Description: "Azure cloud resource selector. Mutually exclusive with aws.",
-		Optional:    true,
-		Attributes:  cloudAzureSelectorAttributes,
-		Validators: []validator.Object{
-			objectvalidator.ExactlyOneOf(
-				path.MatchRelative().AtParent().AtName("azure"),
-				path.MatchRelative().AtParent().AtName("aws"),
-			),
-		},
-	},
 	"aws": resource_schema.SingleNestedAttribute{
 		Description: "AWS cloud resource selector. Mutually exclusive with azure.",
 		Optional:    true,
 		Attributes:  cloudAwsSelectorAttributes,
 		Validators: []validator.Object{
 			objectvalidator.ExactlyOneOf(
-				path.MatchRelative().AtParent().AtName("azure"),
 				path.MatchRelative().AtParent().AtName("aws"),
+				path.MatchRelative().AtParent().AtName("azure"),
+			),
+		},
+	},
+	"azure": resource_schema.SingleNestedAttribute{
+		Description: "Azure cloud resource selector. Mutually exclusive with aws.",
+		Optional:    true,
+		Attributes:  cloudAzureSelectorAttributes,
+		Validators: []validator.Object{
+			objectvalidator.ExactlyOneOf(
+				path.MatchRelative().AtParent().AtName("aws"),
+				path.MatchRelative().AtParent().AtName("azure"),
 			),
 		},
 	},
@@ -643,10 +661,6 @@ var (
 						Mode: ImmutableAttributeMode,
 					},
 				},
-				"version_number": resource_schema.Int64Attribute{
-					Description: "Sequential version number within the policy, for display purposes.",
-					Computed:    true,
-				},
 				"rules": MapNestedResourceAttributeWithMode{
 					MapNestedAttribute: resource_schema.MapNestedAttribute{
 						MarkdownDescription: "Map of rules in this policy version, keyed by rule name. Each rule specifies an action (Allow/Deny), source, destination, and port ranges. Multiple rules use OR logic for allows; deny takes precedence.",
@@ -666,91 +680,14 @@ var (
 										stringvalidator.OneOf("Allow", "Deny"),
 									},
 								},
-								"source": resource_schema.SingleNestedAttribute{
-									Description: "Traffic source selector.",
-									Required:    true,
-									Attributes: map[string]resource_schema.Attribute{
-										"k8s": resource_schema.SingleNestedAttribute{
-											Description: "K8s workload selector.",
-											Optional:    true,
-											Attributes:  k8sSourceSelectorAttributes,
-											Validators: []validator.Object{
-												objectvalidator.ExactlyOneOf(
-													path.MatchRelative().AtParent().AtName("any"),
-													path.MatchRelative().AtParent().AtName("cloud"),
-													path.MatchRelative().AtParent().AtName("illumio_labels"),
-													path.MatchRelative().AtParent().AtName("ip_lists"),
-													path.MatchRelative().AtParent().AtName("k8s"),
-												),
-											},
-										},
-										"ip_lists": resource_schema.SingleNestedAttribute{
-											MarkdownDescription: "IP list reference selector. When the destination is `k8s`, requires `policy_api = \"cilium\"` on every destination clusters entry.",
-											Optional:            true,
-											Attributes:          ipSelectorAttributes,
-											Validators: []validator.Object{
-												objectvalidator.ExactlyOneOf(
-													path.MatchRelative().AtParent().AtName("any"),
-													path.MatchRelative().AtParent().AtName("cloud"),
-													path.MatchRelative().AtParent().AtName("illumio_labels"),
-													path.MatchRelative().AtParent().AtName("ip_lists"),
-													path.MatchRelative().AtParent().AtName("k8s"),
-												),
-											},
-										},
-										"cloud": resource_schema.SingleNestedAttribute{
-											Description: "Cloud resource selector (Azure or AWS).",
-											Optional:    true,
-											Attributes:  cloudSelectorAttributes,
-											Validators: []validator.Object{
-												objectvalidator.ExactlyOneOf(
-													path.MatchRelative().AtParent().AtName("any"),
-													path.MatchRelative().AtParent().AtName("cloud"),
-													path.MatchRelative().AtParent().AtName("illumio_labels"),
-													path.MatchRelative().AtParent().AtName("ip_lists"),
-													path.MatchRelative().AtParent().AtName("k8s"),
-												),
-											},
-										},
-										"illumio_labels": resource_schema.SingleNestedAttribute{
-											Description: "Illumio label selector.",
-											Optional:    true,
-											Attributes:  illumioLabelsSelectorAttributes,
-											Validators: []validator.Object{
-												objectvalidator.ExactlyOneOf(
-													path.MatchRelative().AtParent().AtName("any"),
-													path.MatchRelative().AtParent().AtName("cloud"),
-													path.MatchRelative().AtParent().AtName("illumio_labels"),
-													path.MatchRelative().AtParent().AtName("ip_lists"),
-													path.MatchRelative().AtParent().AtName("k8s"),
-												),
-											},
-										},
-										"any": resource_schema.SingleNestedAttribute{
-											MarkdownDescription: "Matches all sources. Must be an empty object: `any = {}`. Not valid when the destination is also `any`. " +
-												"When the destination is `k8s`, requires `policy_api = \"cilium\"` on every destination clusters entry.",
-											Optional:   true,
-											Attributes: map[string]resource_schema.Attribute{},
-											Validators: []validator.Object{
-												objectvalidator.ExactlyOneOf(
-													path.MatchRelative().AtParent().AtName("any"),
-													path.MatchRelative().AtParent().AtName("cloud"),
-													path.MatchRelative().AtParent().AtName("illumio_labels"),
-													path.MatchRelative().AtParent().AtName("ip_lists"),
-													path.MatchRelative().AtParent().AtName("k8s"),
-												),
-											},
-										},
-									},
-								},
 								"destination": resource_schema.SingleNestedAttribute{
 									Description: "Traffic destination selector.",
 									Required:    true,
 									Attributes: map[string]resource_schema.Attribute{
-										"k8s": resource_schema.SingleNestedAttribute{
-											Description: "K8s destination selector. Target pods, Services, Ingresses, or Gateways.",
-											Optional:    true,
-											Attributes:  k8sDestinationSelectorAttributes,
+										"any": resource_schema.SingleNestedAttribute{
+											MarkdownDescription: "Matches all destinations. Must be an empty object: `any = {}`. Not valid when the source is also `any`.",
+											Optional:            true,
+											Attributes:          map[string]resource_schema.Attribute{},
 											Validators: []validator.Object{
 												objectvalidator.ExactlyOneOf(
 													path.MatchRelative().AtParent().AtName("any"),
@@ -762,10 +699,10 @@ var (
 												),
 											},
 										},
-										"ip_lists": resource_schema.SingleNestedAttribute{
-											Description: "IP list reference selector.",
+										"cloud": resource_schema.SingleNestedAttribute{
+											Description: "Cloud resource selector (Azure or AWS).",
 											Optional:    true,
-											Attributes:  ipSelectorAttributes,
+											Attributes:  cloudSelectorAttributes,
 											Validators: []validator.Object{
 												objectvalidator.ExactlyOneOf(
 													path.MatchRelative().AtParent().AtName("any"),
@@ -798,21 +735,6 @@ var (
 												),
 											},
 										},
-										"cloud": resource_schema.SingleNestedAttribute{
-											Description: "Cloud resource selector (Azure or AWS).",
-											Optional:    true,
-											Attributes:  cloudSelectorAttributes,
-											Validators: []validator.Object{
-												objectvalidator.ExactlyOneOf(
-													path.MatchRelative().AtParent().AtName("any"),
-													path.MatchRelative().AtParent().AtName("cloud"),
-													path.MatchRelative().AtParent().AtName("fqdns"),
-													path.MatchRelative().AtParent().AtName("illumio_labels"),
-													path.MatchRelative().AtParent().AtName("ip_lists"),
-													path.MatchRelative().AtParent().AtName("k8s"),
-												),
-											},
-										},
 										"illumio_labels": resource_schema.SingleNestedAttribute{
 											Description: "Illumio label selector.",
 											Optional:    true,
@@ -828,10 +750,25 @@ var (
 												),
 											},
 										},
-										"any": resource_schema.SingleNestedAttribute{
-											MarkdownDescription: "Matches all destinations. Must be an empty object: `any = {}`. Not valid when the source is also `any`.",
-											Optional:            true,
-											Attributes:          map[string]resource_schema.Attribute{},
+										"ip_lists": resource_schema.SingleNestedAttribute{
+											Description: "IP list reference selector.",
+											Optional:    true,
+											Attributes:  ipSelectorAttributes,
+											Validators: []validator.Object{
+												objectvalidator.ExactlyOneOf(
+													path.MatchRelative().AtParent().AtName("any"),
+													path.MatchRelative().AtParent().AtName("cloud"),
+													path.MatchRelative().AtParent().AtName("fqdns"),
+													path.MatchRelative().AtParent().AtName("illumio_labels"),
+													path.MatchRelative().AtParent().AtName("ip_lists"),
+													path.MatchRelative().AtParent().AtName("k8s"),
+												),
+											},
+										},
+										"k8s": resource_schema.SingleNestedAttribute{
+											Description: "K8s destination selector. Target pods, Services, Ingresses, or Gateways.",
+											Optional:    true,
+											Attributes:  k8sDestinationSelectorAttributes,
 											Validators: []validator.Object{
 												objectvalidator.ExactlyOneOf(
 													path.MatchRelative().AtParent().AtName("any"),
@@ -857,12 +794,93 @@ var (
 										portRangeProtocolValidator{},
 									},
 								},
+								"source": resource_schema.SingleNestedAttribute{
+									Description: "Traffic source selector.",
+									Required:    true,
+									Attributes: map[string]resource_schema.Attribute{
+										"any": resource_schema.SingleNestedAttribute{
+											MarkdownDescription: "Matches all sources. Must be an empty object: `any = {}`. Not valid when the destination is also `any`. " +
+												"When the destination is `k8s`, requires `policy_api = \"cilium\"` on every destination clusters entry.",
+											Optional:   true,
+											Attributes: map[string]resource_schema.Attribute{},
+											Validators: []validator.Object{
+												objectvalidator.ExactlyOneOf(
+													path.MatchRelative().AtParent().AtName("any"),
+													path.MatchRelative().AtParent().AtName("cloud"),
+													path.MatchRelative().AtParent().AtName("illumio_labels"),
+													path.MatchRelative().AtParent().AtName("ip_lists"),
+													path.MatchRelative().AtParent().AtName("k8s"),
+												),
+											},
+										},
+										"cloud": resource_schema.SingleNestedAttribute{
+											Description: "Cloud resource selector (Azure or AWS).",
+											Optional:    true,
+											Attributes:  cloudSelectorAttributes,
+											Validators: []validator.Object{
+												objectvalidator.ExactlyOneOf(
+													path.MatchRelative().AtParent().AtName("any"),
+													path.MatchRelative().AtParent().AtName("cloud"),
+													path.MatchRelative().AtParent().AtName("illumio_labels"),
+													path.MatchRelative().AtParent().AtName("ip_lists"),
+													path.MatchRelative().AtParent().AtName("k8s"),
+												),
+											},
+										},
+										"illumio_labels": resource_schema.SingleNestedAttribute{
+											Description: "Illumio label selector.",
+											Optional:    true,
+											Attributes:  illumioLabelsSelectorAttributes,
+											Validators: []validator.Object{
+												objectvalidator.ExactlyOneOf(
+													path.MatchRelative().AtParent().AtName("any"),
+													path.MatchRelative().AtParent().AtName("cloud"),
+													path.MatchRelative().AtParent().AtName("illumio_labels"),
+													path.MatchRelative().AtParent().AtName("ip_lists"),
+													path.MatchRelative().AtParent().AtName("k8s"),
+												),
+											},
+										},
+										"ip_lists": resource_schema.SingleNestedAttribute{
+											MarkdownDescription: "IP list reference selector. When the destination is `k8s`, requires `policy_api = \"cilium\"` on every destination clusters entry.",
+											Optional:            true,
+											Attributes:          ipSelectorAttributes,
+											Validators: []validator.Object{
+												objectvalidator.ExactlyOneOf(
+													path.MatchRelative().AtParent().AtName("any"),
+													path.MatchRelative().AtParent().AtName("cloud"),
+													path.MatchRelative().AtParent().AtName("illumio_labels"),
+													path.MatchRelative().AtParent().AtName("ip_lists"),
+													path.MatchRelative().AtParent().AtName("k8s"),
+												),
+											},
+										},
+										"k8s": resource_schema.SingleNestedAttribute{
+											Description: "K8s workload selector.",
+											Optional:    true,
+											Attributes:  k8sSourceSelectorAttributes,
+											Validators: []validator.Object{
+												objectvalidator.ExactlyOneOf(
+													path.MatchRelative().AtParent().AtName("any"),
+													path.MatchRelative().AtParent().AtName("cloud"),
+													path.MatchRelative().AtParent().AtName("illumio_labels"),
+													path.MatchRelative().AtParent().AtName("ip_lists"),
+													path.MatchRelative().AtParent().AtName("k8s"),
+												),
+											},
+										},
+									},
+								},
 							},
 						},
 					},
 					attributeWithMode: attributeWithMode{
 						Mode: ImmutableAttributeMode,
 					},
+				},
+				"version_number": resource_schema.Int64Attribute{
+					Description: "Sequential version number within the policy, for display purposes.",
+					Computed:    true,
 				},
 			},
 		},

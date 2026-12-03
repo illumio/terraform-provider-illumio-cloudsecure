@@ -52,6 +52,16 @@ var clusterPolicyAPIAttribute = resource_schema.StringAttribute{
 // consistent with the plan and makes removing the attribute from config a change. (Optional and
 // Computed alone would instead keep the prior value, so removing tier would plan no change.)
 var k8sPolicyAttributes = map[string]resource_schema.Attribute{
+	"priority": resource_schema.Int64Attribute{
+		MarkdownDescription: "Priority of this side of the rule within its tier, between 0 and 1000, inclusive. " +
+			"A non-zero priority requires `policy_api = \"aws_vpc\"` on every clusters entry of this side.",
+		Optional: true,
+		Computed: true,
+		Default:  int64default.StaticInt64(0),
+		Validators: []validator.Int64{
+			int64validator.Between(0, awsVPCMaxPriority),
+		},
+	},
 	"tier": resource_schema.StringAttribute{
 		MarkdownDescription: "Policy tier for this side of the rule: `Admin` or `Baseline`. Defaults to `Admin`. " +
 			"`Baseline` requires `policy_api = \"aws_vpc\"` on every clusters entry of this side, except for a default deny: " +
@@ -63,16 +73,6 @@ var k8sPolicyAttributes = map[string]resource_schema.Attribute{
 		Default:  stringdefault.StaticString(tierAdmin),
 		Validators: []validator.String{
 			stringvalidator.OneOf(tierAdmin, tierBaseline),
-		},
-	},
-	"priority": resource_schema.Int64Attribute{
-		MarkdownDescription: "Priority of this side of the rule within its tier, between 0 and 1000, inclusive. " +
-			"A non-zero priority requires `policy_api = \"aws_vpc\"` on every clusters entry of this side.",
-		Optional: true,
-		Computed: true,
-		Default:  int64default.StaticInt64(0),
-		Validators: []validator.Int64{
-			int64validator.Between(0, awsVPCMaxPriority),
 		},
 	},
 }
