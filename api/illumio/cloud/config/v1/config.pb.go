@@ -6672,7 +6672,7 @@ func (x *IpList_IpRanges) GetToIpAddress() string {
 
 type CreateIpListRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Description   *string                `protobuf:"bytes,2,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	Description   string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
 	IpAddresses   []*IpList_IpAddresses  `protobuf:"bytes,6,rep,name=ip_addresses,json=ipAddresses,proto3" json:"ip_addresses,omitempty"`
 	IpRanges      []*IpList_IpRanges     `protobuf:"bytes,3,rep,name=ip_ranges,json=ipRanges,proto3" json:"ip_ranges,omitempty"`
 	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
@@ -6711,8 +6711,8 @@ func (*CreateIpListRequest) Descriptor() ([]byte, []int) {
 }
 
 func (x *CreateIpListRequest) GetDescription() string {
-	if x != nil && x.Description != nil {
-		return *x.Description
+	if x != nil {
+		return x.Description
 	}
 	return ""
 }
@@ -6741,7 +6741,7 @@ func (x *CreateIpListRequest) GetName() string {
 type CreateIpListResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Description   *string                `protobuf:"bytes,2,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	Description   string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
 	IpAddresses   []*IpList_IpAddresses  `protobuf:"bytes,6,rep,name=ip_addresses,json=ipAddresses,proto3" json:"ip_addresses,omitempty"`
 	IpRanges      []*IpList_IpRanges     `protobuf:"bytes,3,rep,name=ip_ranges,json=ipRanges,proto3" json:"ip_ranges,omitempty"`
 	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
@@ -6787,8 +6787,8 @@ func (x *CreateIpListResponse) GetId() string {
 }
 
 func (x *CreateIpListResponse) GetDescription() string {
-	if x != nil && x.Description != nil {
-		return *x.Description
+	if x != nil {
+		return x.Description
 	}
 	return ""
 }
@@ -6861,7 +6861,7 @@ func (x *ReadIpListRequest) GetId() string {
 type ReadIpListResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Description   *string                `protobuf:"bytes,2,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	Description   string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
 	IpAddresses   []*IpList_IpAddresses  `protobuf:"bytes,6,rep,name=ip_addresses,json=ipAddresses,proto3" json:"ip_addresses,omitempty"`
 	IpRanges      []*IpList_IpRanges     `protobuf:"bytes,3,rep,name=ip_ranges,json=ipRanges,proto3" json:"ip_ranges,omitempty"`
 	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
@@ -6907,8 +6907,8 @@ func (x *ReadIpListResponse) GetId() string {
 }
 
 func (x *ReadIpListResponse) GetDescription() string {
-	if x != nil && x.Description != nil {
-		return *x.Description
+	if x != nil {
+		return x.Description
 	}
 	return ""
 }
@@ -6937,7 +6937,7 @@ func (x *ReadIpListResponse) GetName() string {
 type UpdateIpListRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Description   *string                `protobuf:"bytes,2,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	Description   string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
 	IpAddresses   []*IpList_IpAddresses  `protobuf:"bytes,6,rep,name=ip_addresses,json=ipAddresses,proto3" json:"ip_addresses,omitempty"`
 	IpRanges      []*IpList_IpRanges     `protobuf:"bytes,3,rep,name=ip_ranges,json=ipRanges,proto3" json:"ip_ranges,omitempty"`
 	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
@@ -6984,8 +6984,8 @@ func (x *UpdateIpListRequest) GetId() string {
 }
 
 func (x *UpdateIpListRequest) GetDescription() string {
-	if x != nil && x.Description != nil {
-		return *x.Description
+	if x != nil {
+		return x.Description
 	}
 	return ""
 }
@@ -7021,7 +7021,7 @@ func (x *UpdateIpListRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
 type UpdateIpListResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Description   *string                `protobuf:"bytes,2,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	Description   string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
 	IpAddresses   []*IpList_IpAddresses  `protobuf:"bytes,6,rep,name=ip_addresses,json=ipAddresses,proto3" json:"ip_addresses,omitempty"`
 	IpRanges      []*IpList_IpRanges     `protobuf:"bytes,3,rep,name=ip_ranges,json=ipRanges,proto3" json:"ip_ranges,omitempty"`
 	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
@@ -7067,8 +7067,8 @@ func (x *UpdateIpListResponse) GetId() string {
 }
 
 func (x *UpdateIpListResponse) GetDescription() string {
-	if x != nil && x.Description != nil {
-		return *x.Description
+	if x != nil {
+		return x.Description
 	}
 	return ""
 }
@@ -16627,45 +16627,40 @@ const file_illumio_cloud_config_v1_config_proto_rawDesc = "" +
 	"\x0fIpList_IpRanges\x12\x1c\n" +
 	"\texclusion\x18\x02 \x01(\bR\texclusion\x12&\n" +
 	"\x0ffrom_ip_address\x18\x05 \x01(\tR\rfromIpAddress\x12\"\n" +
-	"\rto_ip_address\x18\x06 \x01(\tR\vtoIpAddress\"\xf7\x01\n" +
-	"\x13CreateIpListRequest\x12%\n" +
-	"\vdescription\x18\x02 \x01(\tH\x00R\vdescription\x88\x01\x01\x12N\n" +
+	"\rto_ip_address\x18\x06 \x01(\tR\vtoIpAddress\"\xe2\x01\n" +
+	"\x13CreateIpListRequest\x12 \n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\x12N\n" +
 	"\fip_addresses\x18\x06 \x03(\v2+.illumio.cloud.config.v1.IpList_IpAddressesR\vipAddresses\x12E\n" +
 	"\tip_ranges\x18\x03 \x03(\v2(.illumio.cloud.config.v1.IpList_IpRangesR\bipRanges\x12\x12\n" +
-	"\x04name\x18\x04 \x01(\tR\x04nameB\x0e\n" +
-	"\f_description\"\x88\x02\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\"\xf3\x01\n" +
 	"\x14CreateIpListResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12%\n" +
-	"\vdescription\x18\x02 \x01(\tH\x00R\vdescription\x88\x01\x01\x12N\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\x12N\n" +
 	"\fip_addresses\x18\x06 \x03(\v2+.illumio.cloud.config.v1.IpList_IpAddressesR\vipAddresses\x12E\n" +
 	"\tip_ranges\x18\x03 \x03(\v2(.illumio.cloud.config.v1.IpList_IpRangesR\bipRanges\x12\x12\n" +
-	"\x04name\x18\x04 \x01(\tR\x04nameB\x0e\n" +
-	"\f_description\"#\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\"#\n" +
 	"\x11ReadIpListRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\x86\x02\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xf1\x01\n" +
 	"\x12ReadIpListResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12%\n" +
-	"\vdescription\x18\x02 \x01(\tH\x00R\vdescription\x88\x01\x01\x12N\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\x12N\n" +
 	"\fip_addresses\x18\x06 \x03(\v2+.illumio.cloud.config.v1.IpList_IpAddressesR\vipAddresses\x12E\n" +
 	"\tip_ranges\x18\x03 \x03(\v2(.illumio.cloud.config.v1.IpList_IpRangesR\bipRanges\x12\x12\n" +
-	"\x04name\x18\x04 \x01(\tR\x04nameB\x0e\n" +
-	"\f_description\"\xc4\x02\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\"\xaf\x02\n" +
 	"\x13UpdateIpListRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12%\n" +
-	"\vdescription\x18\x02 \x01(\tH\x00R\vdescription\x88\x01\x01\x12N\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\x12N\n" +
 	"\fip_addresses\x18\x06 \x03(\v2+.illumio.cloud.config.v1.IpList_IpAddressesR\vipAddresses\x12E\n" +
 	"\tip_ranges\x18\x03 \x03(\v2(.illumio.cloud.config.v1.IpList_IpRangesR\bipRanges\x12\x12\n" +
 	"\x04name\x18\x04 \x01(\tR\x04name\x12;\n" +
 	"\vupdate_mask\x18\x05 \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
-	"updateMaskB\x0e\n" +
-	"\f_description\"\x88\x02\n" +
+	"updateMask\"\xf3\x01\n" +
 	"\x14UpdateIpListResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12%\n" +
-	"\vdescription\x18\x02 \x01(\tH\x00R\vdescription\x88\x01\x01\x12N\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\x12N\n" +
 	"\fip_addresses\x18\x06 \x03(\v2+.illumio.cloud.config.v1.IpList_IpAddressesR\vipAddresses\x12E\n" +
 	"\tip_ranges\x18\x03 \x03(\v2(.illumio.cloud.config.v1.IpList_IpRangesR\bipRanges\x12\x12\n" +
-	"\x04name\x18\x04 \x01(\tR\x04nameB\x0e\n" +
-	"\f_description\"%\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\"%\n" +
 	"\x13DeleteIpListRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"]\n" +
 	"\x17CreateK8SClusterRequest\x12%\n" +
@@ -18095,11 +18090,6 @@ func file_illumio_cloud_config_v1_config_proto_init() {
 	file_illumio_cloud_config_v1_config_proto_msgTypes[71].OneofWrappers = []any{}
 	file_illumio_cloud_config_v1_config_proto_msgTypes[72].OneofWrappers = []any{}
 	file_illumio_cloud_config_v1_config_proto_msgTypes[73].OneofWrappers = []any{}
-	file_illumio_cloud_config_v1_config_proto_msgTypes[91].OneofWrappers = []any{}
-	file_illumio_cloud_config_v1_config_proto_msgTypes[92].OneofWrappers = []any{}
-	file_illumio_cloud_config_v1_config_proto_msgTypes[94].OneofWrappers = []any{}
-	file_illumio_cloud_config_v1_config_proto_msgTypes[95].OneofWrappers = []any{}
-	file_illumio_cloud_config_v1_config_proto_msgTypes[96].OneofWrappers = []any{}
 	file_illumio_cloud_config_v1_config_proto_msgTypes[105].OneofWrappers = []any{}
 	file_illumio_cloud_config_v1_config_proto_msgTypes[106].OneofWrappers = []any{}
 	file_illumio_cloud_config_v1_config_proto_msgTypes[108].OneofWrappers = []any{}

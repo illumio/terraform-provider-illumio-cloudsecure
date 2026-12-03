@@ -212,7 +212,7 @@ type GcpProject struct {
 
 type IpList struct {
 	Id          string
-	Description *string
+	Description string
 	IpAddresses []*configv1.IpList_IpAddresses
 	IpRanges    []*configv1.IpList_IpRanges
 	Name        string
