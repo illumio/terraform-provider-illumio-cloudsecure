@@ -24,6 +24,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/oauth"
+	"google.golang.org/grpc/keepalive"
 )
 
 // Provider defines the provider implementation.
@@ -41,13 +42,15 @@ var _ provider.ProviderWithConfigValidators = &Provider{}
 
 // ProviderModel describes the provider data model.
 type ProviderModel struct { //nolint:revive
-	APIEndpoint    types.String `tfsdk:"api_endpoint"`
-	TokenEndpoint  types.String `tfsdk:"token_endpoint"`
-	ClientID       types.String `tfsdk:"client_id"`
-	ClientSecret   types.String `tfsdk:"client_secret"`
-	AccessToken    types.String `tfsdk:"access_token"`
-	RequestTimeout types.String `tfsdk:"request_timeout"`
-	InsecureTLS    types.Bool   `tfsdk:"insecure_tls"`
+	APIEndpoint      types.String `tfsdk:"api_endpoint"`
+	TokenEndpoint    types.String `tfsdk:"token_endpoint"`
+	ClientID         types.String `tfsdk:"client_id"`
+	ClientSecret     types.String `tfsdk:"client_secret"`
+	AccessToken      types.String `tfsdk:"access_token"`
+	KeepaliveTime    types.String `tfsdk:"keepalive_time"`
+	KeepaliveTimeout types.String `tfsdk:"keepalive_timeout"`
+	RequestTimeout   types.String `tfsdk:"request_timeout"`
+	InsecureTLS      types.Bool   `tfsdk:"insecure_tls"`
 }
 
 // providerData contains the configuration shared with all resources and data sources.
@@ -80,6 +83,12 @@ const (
 
 	// DefaultTokenEndpoint is the default CloudSecure OAuth 2 Token endpoint.
 	DefaultTokenEndpoint = "https://cloud.illum.io/api/v1/authenticate" //nolint:gosec // This URL is not a credential.
+
+	// DefaultKeepaliveTime is the default gRPC keepalive time.
+	DefaultKeepaliveTime = "30s"
+
+	// DefaultKeepaliveTimeout is the default gRPC keepalive timeout.
+	DefaultKeepaliveTimeout = "20s"
 
 	// DefaultRequestTimeout is the default CloudConfig Config API request timeout.
 	DefaultRequestTimeout = "30s"
@@ -136,8 +145,22 @@ func (p *Provider) Schema(_ context.Context, _ provider.SchemaRequest, resp *pro
 					stringvalidator.LengthBetween(MinAccessTokenLength, MaxAccessTokenLength),
 				},
 			},
+			"keepalive_time": provider_schema.StringAttribute{
+				MarkdownDescription: "Minimum duration of CloudSecure Config API connection inactivity after which keepalive pings are sent, defaults to " + DefaultKeepaliveTime + ".",
+				Optional:            true,
+				Validators: []validator.String{
+					Duration(),
+				},
+			},
+			"keepalive_timeout": provider_schema.StringAttribute{
+				MarkdownDescription: "Maximum duration to wait for after sending a keepalive ping for any activity before closing the connection, defaults to " + DefaultKeepaliveTimeout + ".",
+				Optional:            true,
+				Validators: []validator.String{
+					Duration(),
+				},
+			},
 			"request_timeout": provider_schema.StringAttribute{
-				MarkdownDescription: "Maximum duration of each API request, defaults to " + DefaultRequestTimeout + ".",
+				MarkdownDescription: "Maximum duration of each CloudSecure Config API request, defaults to " + DefaultRequestTimeout + ".",
 				Optional:            true,
 				Validators: []validator.String{
 					Duration(),
@@ -183,11 +206,38 @@ func (p *Provider) Configure(ctx context.Context, req provider.ConfigureRequest,
 		data.TokenEndpoint = types.StringValue(DefaultTokenEndpoint)
 	}
 
+	if data.KeepaliveTime.IsUnknown() || data.KeepaliveTime.IsNull() {
+		data.KeepaliveTime = types.StringValue(DefaultKeepaliveTime)
+	}
+
+	keepaliveTime, err := time.ParseDuration(data.KeepaliveTime.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Unexpected Invalid Keepalive Time",
+			fmt.Sprintf("Failed to parse keepalive_time: %s. Please report this issue to the provider developers.", data.KeepaliveTime.ValueString()),
+		)
+
+		return
+	}
+
+	if data.KeepaliveTimeout.IsUnknown() || data.KeepaliveTimeout.IsNull() {
+		data.KeepaliveTimeout = types.StringValue(DefaultKeepaliveTimeout)
+	}
+
+	keepaliveTimeout, err := time.ParseDuration(data.KeepaliveTimeout.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Unexpected Invalid Keepalive Timeout",
+			fmt.Sprintf("Failed to parse keepalive_timeout: %s. Please report this issue to the provider developers.", data.KeepaliveTimeout.ValueString()),
+		)
+
+		return
+	}
+
 	if data.RequestTimeout.IsUnknown() || data.RequestTimeout.IsNull() {
 		data.RequestTimeout = types.StringValue(DefaultRequestTimeout)
 	}
 
-	// Parse request timeout duration
 	requestTimeout, err := time.ParseDuration(data.RequestTimeout.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -242,6 +292,11 @@ func (p *Provider) Configure(ctx context.Context, req provider.ConfigureRequest,
 		grpc.WithTransportCredentials(creds),
 		grpc.WithPerRPCCredentials(oauth.TokenSource{
 			TokenSource: tokenSource,
+		}),
+		grpc.WithKeepaliveParams(keepalive.ClientParameters{
+			Time:                keepaliveTime,
+			Timeout:             keepaliveTimeout,
+			PermitWithoutStream: true,
 		}),
 	)
 	if err != nil {
