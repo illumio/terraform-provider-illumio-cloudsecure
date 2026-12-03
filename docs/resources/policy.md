@@ -14,7 +14,9 @@ Manages a policy on CloudSecure.
 
 ```terraform
 resource "illumio-cloudsecure_policy" "vnet_to_vnet" {
-  name        = "VNet to VNet"
+  name = "VNet to VNet"
+
+  # Optional attributes
   description = "Allow traffic between Azure VNets"
 }
 ```
