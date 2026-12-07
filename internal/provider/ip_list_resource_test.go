@@ -48,7 +48,7 @@ func (s *ipListConfigServer) CreateIpList(_ context.Context, req *configv1.Creat
 	s.lists[id] = stored
 
 	return &configv1.CreateIpListResponse{
-		Id: id, Description: stored.GetDescription(), IpAddresses: stored.GetIpAddresses(),
+		Id: id, Description: new(stored.GetDescription()), IpAddresses: stored.GetIpAddresses(),
 		IpRanges: stored.GetIpRanges(), Name: stored.GetName(),
 	}, nil
 }
@@ -63,7 +63,7 @@ func (s *ipListConfigServer) ReadIpList(_ context.Context, req *configv1.ReadIpL
 	}
 
 	return &configv1.ReadIpListResponse{
-		Id: req.GetId(), Description: stored.GetDescription(), IpAddresses: stored.GetIpAddresses(),
+		Id: req.GetId(), Description: new(stored.GetDescription()), IpAddresses: stored.GetIpAddresses(),
 		IpRanges: stored.GetIpRanges(), Name: stored.GetName(),
 	}, nil
 }
@@ -176,15 +176,23 @@ func (s *IPListResourceTestSuite) TestOmittedDescriptionAppliesCleanly() {
 	replan := s.plan(state, s.resourceValue(proposedConfig), configValue)
 	s.Require().Empty(errorSummaries(replan.Diagnostics))
 	s.True(s.value(replan.PlannedState).Equal(state), "follow-up plan is not a no-op")
+}
 
-	// Changing another attribute must keep the description in the plan, not mark it unknown.
-	proposedConfig["name"] = "renamed"
-	config["name"] = "renamed"
+// TestRemovingDescriptionPlansEmpty checks that removing description from the config plans "",
+// not the prior value, which Terraform proposes for an omitted Optional+Computed attribute.
+func (s *IPListResourceTestSuite) TestRemovingDescriptionPlansEmpty() {
+	prior := s.resourceValue(map[string]any{
+		"id":           "0b3f6a52-2c4e-4d1a-8f43-5e7a1d3b9c20",
+		"name":         "office",
+		"description":  "old",
+		"ip_addresses": []any{ipAddress("10.20.96.91")},
+	})
+	config := s.resourceValue(map[string]any{"name": "office", "ip_addresses": []any{ipAddress("10.20.96.91")}})
 
-	rename := s.plan(state, s.resourceValue(proposedConfig), s.resourceValue(config))
-	s.Require().Empty(errorSummaries(rename.Diagnostics))
+	planResp := s.plan(prior, prior, config)
+	s.Require().Empty(errorSummaries(planResp.Diagnostics))
 
-	description, _, err := tftypes.WalkAttributePath(s.value(rename.PlannedState), tftypes.NewAttributePath().WithAttributeName("description"))
+	description, _, err := tftypes.WalkAttributePath(s.value(planResp.PlannedState), tftypes.NewAttributePath().WithAttributeName("description"))
 	s.Require().NoError(err)
 
 	value, ok := description.(tftypes.Value)

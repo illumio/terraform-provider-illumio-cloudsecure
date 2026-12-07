@@ -11,7 +11,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	resource_schema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -43,7 +43,10 @@ var (
 					Description: "Description of the IP list.",
 					Optional:    true,
 					Computed:    true,
-					Default:     stringdefault.StaticString(""),
+					// Plans "" for an omitted description, which is what the server returns.
+					PlanModifiers: []planmodifier.String{
+						defaultString(""),
+					},
 				},
 				"ip_addresses": resource_schema.ListAttribute{
 					Optional:    true,
@@ -70,6 +73,31 @@ var (
 	}
 )
 
+// defaultString returns a plan modifier that plans value when the attribute is omitted from the
+// config. It works like Default: stringdefault.StaticString(value), but keeps the attribute
+// optional in the generated proto, which a Default would make required.
+func defaultString(value string) planmodifier.String {
+	return defaultStringModifier{value: value}
+}
+
+type defaultStringModifier struct {
+	value string
+}
+
+func (m defaultStringModifier) Description(_ context.Context) string {
+	return fmt.Sprintf("defaults to %q", m.value)
+}
+
+func (m defaultStringModifier) MarkdownDescription(ctx context.Context) string {
+	return m.Description(ctx)
+}
+
+func (m defaultStringModifier) PlanModifyString(_ context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
+	if req.ConfigValue.IsNull() {
+		resp.PlanValue = types.StringValue(m.value)
+	}
+}
+
 // ipFormatError is a violation of the address format, with a summary and a detail that states
 // what to write instead or which rule is broken.
 type ipFormatError struct {
@@ -82,7 +110,7 @@ func checkIPAddress(s string) *ipFormatError {
 	if !strings.Contains(s, "/") {
 		addr, err := netip.ParseAddr(s)
 		if err != nil || addr.Zone() != "" { // CloudSecure rejects IPv6 zones, e.g. fe80::1%eth0.
-			return &ipFormatError{"Invalid IP Address", fmt.Sprintf("%q is not a valid IP address or CIDR.", s)}
+			return &ipFormatError{"Invalid IP Address", fmt.Sprintf("%q is not a valid IP address or CIDR prefix.", s)}
 		}
 
 		return nonCanonical(s, addr.String(), "IPv6 is compressed and lowercase.")
@@ -90,7 +118,7 @@ func checkIPAddress(s string) *ipFormatError {
 
 	prefix, err := netip.ParsePrefix(s)
 	if err != nil {
-		return &ipFormatError{"Invalid IP Address", fmt.Sprintf("%q is not a valid IP address or CIDR.", s)}
+		return &ipFormatError{"Invalid IP Address Or Prefix", fmt.Sprintf("%q is not a valid IP address or CIDR prefix.", s)}
 	}
 
 	switch {
@@ -103,38 +131,15 @@ func checkIPAddress(s string) *ipFormatError {
 	}
 }
 
-// checkRangeEnd checks an end of an IP range: a single IP in canonical form. isFrom tells which end
-// it is, to suggest the CIDR's first or last address. It returns the address when s is a valid
-// single IP, canonical or not.
-func checkRangeEnd(s string, isFrom bool) (netip.Addr, *ipFormatError) {
-	if !strings.Contains(s, "/") {
-		addr, err := netip.ParseAddr(s)
-		if err != nil || addr.Zone() != "" { // CloudSecure rejects IPv6 zones, e.g. fe80::1%eth0.
-			return netip.Addr{}, &ipFormatError{"Invalid IP Address", fmt.Sprintf("%q is not a valid IP address.", s)}
-		}
-
-		return addr, nonCanonical(s, addr.String(), "IPv6 is compressed and lowercase.")
-	}
-
-	prefix, err := netip.ParsePrefix(s)
-	if err != nil {
+// checkRangeEnd checks an end of an IP range: a single IP in canonical form. It returns the address
+// when s is a valid single IP, canonical or not.
+func checkRangeEnd(s string) (netip.Addr, *ipFormatError) {
+	addr, err := netip.ParseAddr(s)
+	if err != nil || addr.Zone() != "" { // CloudSecure rejects IPv6 zones, e.g. fe80::1%eth0.
 		return netip.Addr{}, &ipFormatError{"Invalid IP Address", fmt.Sprintf("%q is not a valid IP address.", s)}
 	}
 
-	if prefix.IsSingleIP() {
-		return prefix.Addr(), nonCanonical(s, prefix.Addr().String(), "single IPs have no prefix length.")
-	}
-
-	masked := prefix.Masked()
-
-	suggestion := lastAddr(masked)
-	if isFrom {
-		suggestion = masked.Addr()
-	}
-
-	return netip.Addr{}, &ipFormatError{"CIDR as IP Range End", fmt.Sprintf(
-		"Range ends must be single IPs. Write %q instead of %q, or put %q in ip_addresses.",
-		suggestion.String(), s, masked.String())}
+	return addr, nonCanonical(s, addr.String(), "IPv6 is compressed and lowercase.")
 }
 
 // nonCanonical returns an error if s differs from its canonical form, with the rule it breaks.
@@ -145,27 +150,6 @@ func nonCanonical(s, canonical, rule string) *ipFormatError {
 
 	return &ipFormatError{"Non-Canonical IP Address", fmt.Sprintf(
 		"Write %q instead of %q: %s", canonical, s, rule)}
-}
-
-// lastAddr returns the last address of a masked prefix.
-func lastAddr(prefix netip.Prefix) netip.Addr {
-	b := prefix.Addr().As16()
-	offset := 0
-
-	if prefix.Addr().Is4() {
-		offset = 96
-	}
-
-	for bit := offset + prefix.Bits(); bit < 128; bit++ {
-		b[bit/8] |= 1 << (7 - bit%8)
-	}
-
-	addr := netip.AddrFrom16(b)
-	if prefix.Addr().Is4() {
-		addr = addr.Unmap()
-	}
-
-	return addr
 }
 
 // addEmptyListError adds an error if the list is set to [], which CloudSecure stores as no list.
@@ -247,7 +231,7 @@ func (ipRangesValidator) ValidateList(_ context.Context, req validator.ListReque
 				continue
 			}
 
-			addr, e := checkRangeEnd(s, name == "from_ip_address")
+			addr, e := checkRangeEnd(s)
 			if e != nil {
 				resp.Diagnostics.AddAttributeError(req.Path.AtListIndex(i).AtName(name), e.summary, e.detail)
 			}

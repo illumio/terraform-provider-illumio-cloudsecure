@@ -64,10 +64,15 @@ func (suite *SchemaTestSuite) TestIPAddressesValidatorRejectsNonCanonicalForms()
 }
 
 func (suite *SchemaTestSuite) TestIPAddressesValidatorRejectsInvalidValues() {
-	for _, ip := range []string{"not-an-ip", "", "10.0.0.256", "010.0.0.1", " 10.0.0.1", "10.0.0.0/33", "10.0.0.1/", "fe80::1%eth0", "fe80::/64%eth0"} {
-		summary, detail := suite.validateIPAddress(ip)
-		suite.Equal("Invalid IP Address", summary, "ip_address %q", ip)
-		suite.Equal(`"`+ip+`" is not a valid IP address or CIDR.`, detail, "ip_address %q", ip)
+	for summary, ips := range map[string][]string{
+		"Invalid IP Address":           {"not-an-ip", "", "10.0.0.256", "010.0.0.1", " 10.0.0.1", "fe80::1%eth0"},
+		"Invalid IP Address Or Prefix": {"10.0.0.0/33", "10.0.0.1/", "fe80::/64%eth0"},
+	} {
+		for _, ip := range ips {
+			gotSummary, detail := suite.validateIPAddress(ip)
+			suite.Equal(summary, gotSummary, "ip_address %q", ip)
+			suite.Equal(`"`+ip+`" is not a valid IP address or CIDR prefix.`, detail, "ip_address %q", ip)
+		}
 	}
 }
 
@@ -85,15 +90,10 @@ func (suite *SchemaTestSuite) TestIPRangesValidatorRejectsInvalidRanges() {
 		detail   string
 	}{
 		// Range ends use the same canonical-form check as ip_address.
-		{"10.0.0.1/32", "10.0.0.9", "Non-Canonical IP Address", `Write "10.0.0.1" instead of "10.0.0.1/32"`},
-		// A range end is a single IP.
-		{"10.0.0.0/24", "10.0.1.9", "CIDR as IP Range End",
-			`Range ends must be single IPs. Write "10.0.0.0" instead of "10.0.0.0/24", or put "10.0.0.0/24" in ip_addresses.`},
-		{"10.0.0.1", "10.0.1.0/24", "CIDR as IP Range End",
-			`Range ends must be single IPs. Write "10.0.1.255" instead of "10.0.1.0/24", or put "10.0.1.0/24" in ip_addresses.`},
-		{"10.0.0.1/24", "10.0.1.9", "CIDR as IP Range End", `put "10.0.0.0/24" in ip_addresses`},
-		{"2001:db8::/64", "2001:db8:0:1::", "CIDR as IP Range End", `Write "2001:db8::" instead of "2001:db8::/64"`},
-		{"2001:db8::1", "2001:db8:0:1::/64", "CIDR as IP Range End", `Write "2001:db8:0:1:ffff:ffff:ffff:ffff" instead of`},
+		{"2001:db8::1", "2001:DB8::5", "Non-Canonical IP Address", `Write "2001:db8::5" instead of "2001:DB8::5"`},
+		// A range end is a single IP, never a prefix.
+		{"10.0.0.1/32", "10.0.0.9", "Invalid IP Address", `"10.0.0.1/32" is not a valid IP address.`},
+		{"10.0.0.1", "10.0.1.0/24", "Invalid IP Address", `"10.0.1.0/24" is not a valid IP address.`},
 		{"not-an-ip", "10.0.0.9", "Invalid IP Address", `"not-an-ip" is not a valid IP address.`},
 		{"fe80::1%eth0", "fe80::9", "Invalid IP Address", `"fe80::1%eth0" is not a valid IP address.`},
 		{"10.0.0.1", "2001:db8::1", "Mixed IP Versions in IP Range", "must both be IPv4 or both IPv6"},
@@ -113,7 +113,7 @@ func (suite *SchemaTestSuite) TestIPListValidatorsRejectEmptyLists() {
 
 	summary, detail = suite.validateIPList(ipRangesValidator{}, "ip_ranges", IPRange, []any{})
 	suite.Equal("Empty IP List Attribute", summary)
-	suite.Contains(detail, "Omit ip_ranges instead of setting it to [].")
+	suite.Equal("Omit ip_ranges instead of setting it to [].", detail)
 }
 
 func (suite *SchemaTestSuite) TestIPListValidatorsSkipUnsetValues() {
