@@ -44,6 +44,8 @@ var (
 					Optional:    true,
 					Computed:    true,
 					// Plans "" for an omitted description, which is what the server returns.
+					// TODO: Remove once the PCE can remove a description and the Config API
+					// returns it as unset instead of "".
 					PlanModifiers: []planmodifier.String{
 						defaultString(""),
 					},
